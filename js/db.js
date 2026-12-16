@@ -1,26 +1,38 @@
 let db;
 let firstbuttonname;
+let lastPlate = "";
+let duplicatebuttonname;
+
+const UPLOAD_URL = "https://script.google.com/macros/s/AKfycbzFM5RbJhfMp4" +
+  "d3SvRtH-9RpHiHWtMrft8Rl0OBUCWpt1ypBbsAQXvN8rPNlciW8tCD/exec";
+
+// Rough bounding box of the UK, including Northern Ireland and Shetland
+const UK_BOUNDS = { minLat: 49.8, maxLat: 61, minLng: -8.8, maxLng: 2 };
 
 function openDatabase() {
-  let openRequest = indexedDB.open('formDB', 1);
+  return new Promise(function(resolve, reject) {
+    let openRequest = indexedDB.open('formDB', 1);
 
-  openRequest.onupgradeneeded = function(e) {
-    let db = e.target.result;
-    if (!db.objectStoreNames.contains('formData')) {
-      db.createObjectStore('formData', { autoIncrement: true });
-    }
-  };
+    openRequest.onupgradeneeded = function(e) {
+      let db = e.target.result;
+      if (!db.objectStoreNames.contains('formData')) {
+        db.createObjectStore('formData', { autoIncrement: true });
+      }
+    };
 
-  openRequest.onsuccess = function(e) {
-    db = e.target.result;
-  };
+    openRequest.onsuccess = function(e) {
+      db = e.target.result;
+      resolve(db);
+    };
 
-  openRequest.onerror = function(e) {
-    console.log('Error opening database');
-    console.dir(e);
-  };
+    openRequest.onerror = function(e) {
+      console.log('Error opening database');
+      console.dir(e);
+      reject(e);
+    };
+  });
 }
-openDatabase();
+const dbReady = openDatabase();
 
 
 function saveData(nplate, time, button, lat, lng, did) {
@@ -33,62 +45,91 @@ function saveData(nplate, time, button, lat, lng, did) {
     did: did
   };
 
-  let transaction = db.transaction(['formData'], 'readwrite');
-  let store = transaction.objectStore('formData');
-  let request = store.add(data);
-
-  request.onerror = function(e) {
-    console.log('Error saving data');
-    console.dir(e);
-  };
+  return dbReady.then(function(db) {
+    return new Promise(function(resolve, reject) {
+      let transaction = db.transaction(['formData'], 'readwrite');
+      let store = transaction.objectStore('formData');
+      store.add(data);
+      transaction.oncomplete = resolve;
+      transaction.onerror = function(e) {
+        console.log('Error saving data');
+        console.dir(e);
+        reject(e);
+      };
+    });
+  });
 }
 
-function submitPlate(buttonname){
-  
+function submitPlate(buttonname, force){
+
   var consent = getCookie("BCC_consent");
   if(consent != 'true'){
-    var consentbox = document.getElementById('firsttime');
     firstbuttonname = buttonname;
-    consentbox.style.display = "block";
+    openDialog('firsttime');
     return null
   }
-  
-  if(buttonname == "notparked"){
-    alert('For this survey please only record parked vehicles');
-  }
-  
+
   console.log("Validating Input");
   var nplate = document.getElementById("nplate").value;
-  var check = validNumberPlate(nplate);
-  
-  if(check){
-    var did = getCookie("BCC_id");
-    var currentDateTime = new Date().toString();
-    
-    var lng = coords.longitude;
-    var lat = coords.latitude;
-    
-    lng = Number(lng).toFixed(8);
-    lat = Number(lat).toFixed(8);
-    
-    if(lng > 5 || lng < - 5 || lat > 65 || lat < 49){
-      alert("Your are not in the UK or are not sharing your location");
-      return;
-    }
-    
-    saveData(nplate, currentDateTime, buttonname, lat, lng, did);
-    flash_tick();
-    
-    if(buttonname == "notparked"){
-      alert('For this survey please only record parked vehicles');
-    }
-  } else {
-    var invalidplatename = document.getElementById('invalidplatename');
-    invalidplatename.innerHTML = nplate;
-    var invalidplate = document.getElementById('invalidplate');
-    invalidplate.style.display = "block";
+
+  if(nplate === ""){
+    showToast("Type a number plate first");
+    document.getElementById("nplate").focus();
+    return;
   }
-  
+
+  if(!validNumberPlate(nplate)){
+    document.getElementById('invalidplatename').textContent = nplate;
+    openDialog('invalidplate');
+    return;
+  }
+
+  if(coords.latitude === null){
+    showToast("We need your location before you can submit. Check location is turned on.", null, 4000);
+    return;
+  }
+
+  var lng = Number(coords.longitude);
+  var lat = Number(coords.latitude);
+
+  if(lng > UK_BOUNDS.maxLng || lng < UK_BOUNDS.minLng || lat > UK_BOUNDS.maxLat || lat < UK_BOUNDS.minLat){
+    showToast("You don't seem to be in the UK. This survey only covers UK vehicles.", null, 4000);
+    return;
+  }
+
+  if(nplate === lastPlate && !force){
+    duplicatebuttonname = buttonname;
+    document.getElementById('duplicateplatename').textContent = nplate;
+    openDialog('duplicate');
+    return;
+  }
+
+  var did = getCookie("BCC_id");
+  var currentDateTime = new Date().toString();
+
+  saveData(nplate, currentDateTime, buttonname, lat.toFixed(8), lng.toFixed(8), did)
+    .then(function() {
+      lastPlate = nplate;
+      if(buttonname == "notparked"){
+        flash_tick("Saved. Remember we're mainly looking for parked vehicles.");
+      } else {
+        flash_tick();
+      }
+      checkDatabase();
+    })
+    .catch(function() {
+      showToast("Sorry, that observation couldn't be saved. Please try again.", null, 4000);
+    });
+
+}
+
+function closeDuplicate(submit) {
+  closeDialog('duplicate');
+  if(submit){
+    submitPlate(duplicatebuttonname, true);
+  } else {
+    document.getElementById('nplate').focus();
+  }
 }
 
 
@@ -96,19 +137,17 @@ function sendRequest(data, key){
 
   console.log("Sending " + key + " " + data.nplate);
   uploading = true;
-  
-  var base_url = "https://script.google.com/macros/s/AKfycbzFM5RbJhfMp4" + 
-  "d3SvRtH-9RpHiHWtMrft8Rl0OBUCWpt1ypBbsAQXvN8rPNlciW8tCD/exec";
-  
-  var query_url = base_url +
-      "?plate=" + data.nplate +
-      "&time=" + data.time +
-      "&parking_type=" + data.button +
-      "&latitude=" + data.lat +
-      "&longitude=" + data.lng +
-      "&did=" + data.did;
-    
-  fetch(query_url, {
+
+  var params = new URLSearchParams({
+    plate: data.nplate,
+    time: data.time,
+    parking_type: data.button,
+    latitude: data.lat,
+    longitude: data.lng,
+    did: data.did
+  });
+
+  fetch(UPLOAD_URL + "?" + params.toString(), {
       redirect: "follow",
       method: "GET",
       headers: {
@@ -119,20 +158,21 @@ function sendRequest(data, key){
     if (!response.ok) {
       throw new Error('Network response was not ok');
     }
-    
+
     return response.json(); // Parse the JSON response
   })
   .then(data => {
     if(data.result == "success"){
-      deleteFormData(key);
+      return deleteFormData(key);
     } else {
       console.log("Failed to submit ");
       console.log(data);
     }
-    uploading = false;
   })
   .catch(error => {
     console.error('Error:', error); // Log any errors
+  })
+  .finally(() => {
     uploading = false;
   });
 }
@@ -140,56 +180,83 @@ function sendRequest(data, key){
 
 function deleteFormData(id) {
   console.log("Deleting " + id);
-  let transaction = db.transaction(['formData'], 'readwrite');
-  let store = transaction.objectStore('formData');
-  let request = store.delete(id);
-
-  request.onerror = function(e) {
-    console.log('Error deleting data');
-    console.dir(e);
-  };
+  return new Promise(function(resolve) {
+    let transaction = db.transaction(['formData'], 'readwrite');
+    let store = transaction.objectStore('formData');
+    store.delete(id);
+    transaction.oncomplete = resolve;
+    transaction.onerror = function(e) {
+      console.log('Error deleting data');
+      console.dir(e);
+      resolve();
+    };
+  });
 }
 
 let uploading = false;
+
+function showPending(count) {
+  var pending = document.getElementById('pending');
+  if (count > 0) {
+    pending.textContent = count + (count == 1 ? " observation" : " observations") + " waiting to upload";
+  } else {
+    pending.textContent = "";
+  }
+}
 
 function checkDatabase() {
   if(uploading) {
     console.log("Skipping check");
     return
   }
-  
-  var div1 = document.getElementById('nointernet');
-  var div2 = document.getElementById('loading');
-  
-  
-  if (navigator.onLine) {
-    div1.style.display = 'none';
+
+  var offlineIcon = document.getElementById('nointernet');
+  var syncIcon = document.getElementById('loading');
+
+  dbReady.then(function(db) {
     let transaction = db.transaction(['formData'], 'readonly');
     let store = transaction.objectStore('formData');
-  
+
+    store.count().onsuccess = function(event) {
+      showPending(event.target.result);
+    };
+
+    if (!navigator.onLine) {
+      console.log("No internet");
+      offlineIcon.classList.add('show');
+      syncIcon.classList.remove('show');
+      return;
+    }
+    offlineIcon.classList.remove('show');
+
     // Get the first record from store
-    let request = store.openCursor();
-  
-    request.onsuccess = function(event) {
+    store.openCursor().onsuccess = function(event) {
       let cursor = event.target.result;
       if (cursor) {
-        div2.style.display = 'block';
-        sendRequest(cursor.value, cursor.key)
+        syncIcon.classList.add('show');
+        sendRequest(cursor.value, cursor.key);
       } else {
-        div2.style.display = 'none';
+        syncIcon.classList.remove('show');
       }
     };
-    
-  } else {
-    console.log("No internet");
-    div1.style.display = 'block';
-  }
-  
+  });
+
 }
 
 // Check the database every 3 seconds
 setInterval(checkDatabase, 3000);
+window.addEventListener('online', checkDatabase);
+window.addEventListener('offline', checkDatabase);
 
 
+// Wire up the survey page
+document.getElementById('nplate').addEventListener('input', transformInput);
+document.querySelectorAll('.choice').forEach(function(button) {
+  button.addEventListener('click', function() {
+    submitPlate(button.dataset.type);
+  });
+});
+document.getElementById('locationretry').addEventListener('click', shareCoords);
 
-
+updateCoords();
+checkDatabase();

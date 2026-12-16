@@ -2,62 +2,55 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="content-type" content="text/html">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="Description" content="A survey of the vehicles of the UK">
-  
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="The Big Car Count: a crowd-sourced survey of where vehicles are parked across the UK.">
+
   <title>Register | The Big Car Count</title>
   <!-- PWA support -->
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/images/icon_192.png">
-  <meta name="apple-mobile-web-app-status-bar" content="#007dc7">
   <meta name="theme-color" content="#007dc7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Big Car Count">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/images/icon_192.png" type="image/png">
+
+  <link href="/css/main.css" rel="stylesheet">
+
   <script src="/app.js" defer></script>
-  
-  <script src="/js/main.js"></script>
-  <link href="/css/main.css" rel="stylesheet" />
-  <link href="/css/registration.css" rel="stylesheet" />
-  
-  <!-- Set Up Icon -->
-  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
-  <link rel="icon" href="/favicon.ico" type="image/x-icon">
-  
+  <script src="/js/main.js" defer></script>
+  <script src="/js/register.js" defer></script>
 </head>
 <body>
-  
-<div class="content">
-  
-  
-<h1>Register your device <image src="/images/icon_40.jpg" style="height:30px; width:30px;" alt="logo"></image></h1>
 
-<p>By default, your submissions to the Big Car Count are anonymous. However, if you would like to participate in the prize draw you need to register your device with an email address. Your email will be held securely by the University of Leeds and will only be used for the Big Car Count. We will not share your email with any third parties. Once the prize draw has been completed (31st December 2024) we will delete your email address.</p>
+<main class="prose">
+  <h1><img src="/images/icon_192.png" class="logo" alt=""> Register your device</h1>
 
-<div id="registationform">
-  <h2>Registration form</h2>
-  
-   <form>
-    <label for="email">Email:</label><br>
-    <input type="text" id="email" name="email"><br>
-    <p></p>
-    <label for="email2">Confirm Email:</label><br>
-    <input type="text" id="email2" name="email2"><br><br>
-  </form> 
-  
-  <button id="registerbutton" onclick="registerDevice()" style="width:100%; height:40px">Submit</button>
-  
-  
-</div>
+  <p>By default, your submissions to the Big Car Count are anonymous. If you would like to enter the prize draw, you need to register your device with an email address.</p>
+  <p>Your email will be held securely by the University of Leeds and will only be used for the Big Car Count. We will not share it with any third parties. We will delete your email address once the prize draw has taken place on [PRIZE DRAW DATE].</p>
 
-</div>  
+  <div id="registrationform">
+    <h2>Registration form</h2>
+    <form id="registerform" novalidate>
+      <label class="field">Email
+        <input type="email" id="email" name="email" autocomplete="email" required>
+      </label>
+      <label class="field">Confirm email
+        <input type="email" id="email2" name="email2" autocomplete="email" required>
+      </label>
+      <p id="formerror" class="form-error" role="alert"></p>
+      <button type="submit" id="registerbutton" class="btn btn-block">Register</button>
+    </form>
+  </div>
+</main>
 
-<div class="overflowbox">
-<div class = "menu">
-  <p><a href="/">Survey</a></p>
-  <p><a href="/stats">Stats</a></p>
-</div>
-</div>
-
-<script src="/js/register.js"></script>
+<nav class="menu" aria-label="Main">
+  <a href="/">Survey</a>
+  <a href="/about/">About</a>
+  <a href="/stats/">Stats</a>
+</nav>
 
 </body>
 </html>

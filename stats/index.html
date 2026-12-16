@@ -2,80 +2,73 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="content-type" content="text/html">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="Description" content="A survey of the vehicles of the UK">
-  
-  <title>Stats| The Big Car Count</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="The Big Car Count: a crowd-sourced survey of where vehicles are parked across the UK.">
+
+  <title>Stats | The Big Car Count</title>
   <!-- PWA support -->
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/images/icon_192.png">
-  <meta name="apple-mobile-web-app-status-bar" content="#007dc7">
   <meta name="theme-color" content="#007dc7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Big Car Count">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/images/icon_192.png" type="image/png">
+
+  <link href="/css/main.css" rel="stylesheet">
+
   <script src="/app.js" defer></script>
-  
-  <script src="/js/main.js"></script>
-  
-  
-  <link href="/css/main.css" rel="stylesheet" />
-  <!-- Set Up Icon -->
-  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
-  <link rel="icon" href="/favicon.ico" type="image/x-icon">
-  
+  <script src="/js/main.js" defer></script>
+  <script src="/js/stars.js" defer></script>
 </head>
 <body>
-  
-<div style="height:calc(100% - 50px); overflow:auto">
 
-<h1>Stats <image src="/images/icon_40.jpg" style="height:40px; width:40px;" alt="logo"></image></h1>
+<main class="prose">
+  <h1><img src="/images/icon_192.png" class="logo" alt=""> Your stats</h1>
 
-<p><b>Your observations</b></p>
+  <section class="card" aria-labelledby="obs-title">
+    <h2 id="obs-title">Your observations</h2>
+    <div class="big-number" id="count">0</div>
+    <p class="muted">observations submitted from this device</p>
+    <div class="stars" id="stars" role="img"></div>
+    <p><b id="stars-message"></b></p>
+    <div class="progress" role="progressbar" aria-label="Progress to next star" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="progress-bar" class="progress-bar"></div>
+    </div>
+    <p class="muted" id="progress-text"></p>
+  </section>
 
-<p>Number of observations submitted:</p><div id="count">0</div>
-<div id="stars" style="height: 40px"></div>
-<div id="stars-message"></div>
-<p>Progress to next star</p>
-<div class="progress" style="height: 30px; color:yellow;">
-    <div id="progress-bar" class="progress-bar" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
-</div>
+  <section class="card" aria-labelledby="reg-title">
+    <h2 id="reg-title">Registration</h2>
+    <p>To take part in the prize draw you need to register your device.</p>
+    <div id="registered">
+      <p><b>Your device is not registered.</b> <a href="/about/register/">Register now</a></p>
+    </div>
+  </section>
 
-<p><b>Registration</b></p>
-<p>To particpiate in the prize draw you need to register your device.</p>
-<div id="registered">
-<p><b>Your device is not registered. <a href="/about/register/">Click here</a> to register.</b></p>
-</div>
+  <section class="card" aria-labelledby="draw-title">
+    <h2 id="draw-title">Prize draw</h2>
+    <p>The prize draw will take place on [PRIZE DRAW DATE]. Only registered contributors can enter, as we cannot contact unregistered users.</p>
+    <p>The prize draw works like a raffle: each validated observation is one entry. The count above includes observations that have not been validated yet, so your number of validated observations may be lower.</p>
+    <p>After you submit an observation, we validate it by checking that:</p>
+    <ol>
+      <li>The number plate belongs to a real vehicle.</li>
+      <li>The observation is unique. If you enter the same number plate more than once, it only counts once.</li>
+      <li>It passes additional checks for erroneous or malicious contributions, such as spam or bots.</li>
+    </ol>
+    <p>We reserve the right to exclude any observations or users that we suspect are erroneous or malicious.</p>
+  </section>
 
-<p><b>Prize Draw</b></p>
-<p>The prize draw will be conducted on the 31st December 2024. Only registered contributors will be eligible for the prize draw, as we cannot contact unregistered users. The prize draw will operate like a raffle, with each validated observation constituting one entry to the raffle. Note that the count of observations shown above is of unvalidated observations, so your number of validated observations may be lower. </p>
-<p>After you submit an observation, we validate it by checking that:</p>
-<ol>
-  <li>The number plate belongs to a real vehicle.</li>
-  <li>The observation is unique. (i.e. If you enter the same number plate multiple times, it only counts once for the raffle). </li>
-  <li>Additonal checks to detact erroneous or malicious contributions e.g. spam, bots, etc.</li>
-</ol>
-<p>We reserve the right to exclude any observations or users if we suspect they are erroneous or malicious.</p>
+  <p class="muted">App version <span id="version"></span></p>
+</main>
 
+<nav class="menu" aria-label="Main">
+  <a href="/">Survey</a>
+  <a href="/about/">About</a>
+  <a href="/stats/" aria-current="page">Stats</a>
+</nav>
 
-<p>App Version 0.1.1</p>
-
-</div>
-
-<script>
-  document.getElementById("count").innerHTML = getCookie("BCC_count")
-</script>
-
-
-
-
-<div class="overflowbox">
-<div class = "menu">
-  <p><a href="/">Survey</a></p>
-  <p><a href="/about">About</a></p>
-</div>
-</div>
-
-
-
-<script src="/js/stars.js"></script>
 </body>
 </html>

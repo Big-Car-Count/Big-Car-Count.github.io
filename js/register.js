@@ -1,33 +1,32 @@
-function registerDevice(){
+const REGISTER_URL = "https://script.google.com/macros/s/AKfycbzTKENIGp3Roy4QWw6WLwmGpKKol-8ymCLqPsEspI6hg8dVmUeOd8cs_lEYo8F6uhvRBw/exec";
 
-  var form = document.getElementById("registerbutton");
-  form.innerHTML = '<image src="/images/spinner.svg" style="height:30px; width:30px;" alt="Checking">';
-  
-  var email = document.getElementById("email").value;
-  var email2 = document.getElementById("email2").value;
-  
-  if(email != email2){
-    alert("Emails do not match");
-    return null
-  }
-  
+function registerDevice(event){
+  event.preventDefault();
+
+  var button = document.getElementById("registerbutton");
+  var email = document.getElementById("email").value.trim();
+  var email2 = document.getElementById("email2").value.trim();
+
   if(!validateEmail(email)){
-    alert("Invalid Email Address");
-    return null
+    showFormError("Please enter a valid email address.");
+    return;
   }
-  
-  
-  var did = getCookie("BCC_id");
-  
-  var register_url = "https://script.google.com/macros/s/AKfycbzTKENIGp3Roy4QWw6WLwmGpKKol-8ymCLqPsEspI6hg8dVmUeOd8cs_lEYo8F6uhvRBw/exec"
 
-  var query_url = register_url +
-      "?email=" + email +
-      "&did=" + did;
-      
-  console.log(query_url);
-      
-  fetch(query_url, {
+  if(email != email2){
+    showFormError("The email addresses don't match.");
+    return;
+  }
+
+  showFormError("");
+  button.disabled = true;
+  button.innerHTML = '<img src="/images/spinner.svg" width="30" height="30" alt=""> Registering…';
+
+  var params = new URLSearchParams({
+    email: email,
+    did: getCookie("BCC_id")
+  });
+
+  fetch(REGISTER_URL + "?" + params.toString(), {
       redirect: "follow",
       method: "GET",
       headers: {
@@ -46,14 +45,20 @@ function registerDevice(){
       closeregistration();
     } else {
       console.log(data);
-      alert("Failed to submit ");
+      throw new Error('Registration rejected');
     }
   })
-  
   .catch(error => {
     console.error('Error:', error); // Log any errors
+    showFormError("Sorry, registration failed. Check your internet connection and try again.");
+    button.disabled = false;
+    button.textContent = "Register";
   });
 
+}
+
+function showFormError(message) {
+  document.getElementById("formerror").textContent = message;
 }
 
 function validateEmail(email) {
@@ -62,14 +67,14 @@ function validateEmail(email) {
 }
 
 function closeregistration(){
-  console.log("Checking form")
   var reg = getCookie("registered");
-  
+
   if(reg === "true"){
-    var form = document.getElementById("registationform");
-    form.innerHTML = "<p><b>Your device is registered<b></p>"
+    var form = document.getElementById("registrationform");
+    form.innerHTML = '<div class="card"><p><b>Your device is registered.</b> Thank you!</p></div>';
   }
-  
+
 }
 
+document.getElementById("registerform").addEventListener("submit", registerDevice);
 closeregistration();

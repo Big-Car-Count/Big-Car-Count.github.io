@@ -1,3 +1,5 @@
+const APP_VERSION = "0.2.0";
+
 // Cookie managment functions
 function setCookie(cname, cvalue) {
   var d = new Date();
@@ -28,11 +30,32 @@ function setupCookies(){
     console.log("Id set to ",randomid);
     setCookie("BCC_id",randomid);
   }
-  
+
   var COUNTcookie = getCookie("BCC_count");
   if (COUNTcookie === "") {
     setCookie("BCC_count",0);
   }
-  
+
 }
 setupCookies();
+
+// Short message at the bottom of the screen, replaces alert()
+var toastTimer;
+function showToast(message, type, duration) {
+  var toast = document.getElementById("toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "toast";
+    toast.className = "toast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.toggle("ok", type === "ok");
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() {
+    toast.classList.remove("show");
+  }, duration || 2500);
+}
